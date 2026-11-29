@@ -38,7 +38,7 @@ export function Header() {
         backdropFilter: 'blur(20px)',
         borderBottom: '1px solid rgba(16,185,129,0.1)',
         // Safe area padding
-        paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+        paddingTop: 'max(0.75rem, var(--safe-top))',
         paddingBottom: '0.75rem',
         paddingRight: '1rem',
         paddingLeft: '1rem',

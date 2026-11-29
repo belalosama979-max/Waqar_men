@@ -196,10 +196,11 @@ export function Sidebar() {
       {/* Mobile Hamburger Button - integrated into header space */}
       <button
         id="mobile-menu-btn"
-        className="md:hidden fixed top-3 right-3 z-[60] w-10 h-10 flex items-center justify-center rounded-xl"
+        className="md:hidden fixed right-3 z-[60] w-10 h-10 flex items-center justify-center rounded-xl"
         onClick={() => setMobileOpen(!mobileOpen)}
         aria-label="القائمة"
         style={{
+          top: 'calc(0.75rem + var(--safe-top))',
           background: mobileOpen ? 'rgba(16,185,129,0.2)' : 'rgba(6,95,70,0.3)',
           border: '1px solid rgba(16,185,129,0.3)',
           backdropFilter: 'blur(10px)',
@@ -238,6 +239,8 @@ export function Sidebar() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 260 }}
               style={{
+                paddingTop: 'var(--safe-top)',
+                paddingBottom: 'var(--safe-bottom)',
                 background: 'rgba(5, 15, 7, 0.98)',
                 backdropFilter: 'blur(24px)',
                 borderLeft: '1px solid rgba(16,185,129,0.15)',

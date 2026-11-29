@@ -60,7 +60,7 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
   const [evaluationOptions, setEvaluationOptions] = useState<EvaluationOption[]>(DEFAULT_EVALUATIONS);
   const [currentEvalPoints, setCurrentEvalPoints] = useState<number>(60);
 
-  const isHadithCourse = student.course === 'الأربعين البخارية' || student.course === 'الأربعين النووية';
+  const isHadithCourse = (student.course as string) === 'الأربعين البخارية' || (student.course as string) === 'الأربعين النووية';
 
   // ── Derived hadith values ──────────────────────────────────
   const hadithCount: number = useMemo(() => {

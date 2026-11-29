@@ -113,7 +113,7 @@ export default function TeacherStudentsPage() {
     }
   };
 
-  const COURSES: CourseType[] = ['المساق الحر', 'آلاء الرحمن', 'الأربعين البخارية', 'الأربعين النووية'];
+  const COURSES: CourseType[] = ['المساق الحر', 'سورة إبراهيم', 'سورة الفرقان'];
 
   return (
     <div className="space-y-5">

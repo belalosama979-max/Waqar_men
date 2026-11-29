@@ -19,7 +19,7 @@ interface StudentCardProps {
 export function StudentCard({ student, index = 0, onRecitationSaved, onClick, onEdit, onDelete }: StudentCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const isHadithCourse = student.course === 'الأربعين البخارية' || student.course === 'الأربعين النووية';
+  const isHadithCourse = (student.course as string) === 'الأربعين البخارية' || (student.course as string) === 'الأربعين النووية';
 
   return (
     <>

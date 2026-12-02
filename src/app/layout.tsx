@@ -53,12 +53,13 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
         <meta name="apple-touch-fullscreen" content="yes" />
-        {/* Inside the installed app only (Android app: user agent carries "WaqarApp"; iPhone/Android
+        {/* 1) Netlify injects an HTML comment into <head>; drop it before React hydrates (else error #418).
+            2) Inside the installed app only (Android app: user agent carries "WaqarApp"; iPhone/Android
             home-screen web app: display-mode standalone): mark the page,
             skip the marketing landing page and lock pinch-zoom, before anything paints. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var app=/WaqarApp/.test(navigator.userAgent)||navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;if(!app)return;var d=document.documentElement;d.classList.add('native-app');if(location.pathname==='/'){d.style.visibility='hidden';location.replace('/login');}var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');}catch(e){}})();`,
+            __html: `(function(){try{var hc=document.head.childNodes;for(var i=hc.length-1;i>=0;i--){if(hc[i].nodeType===8)hc[i].parentNode.removeChild(hc[i]);}}catch(e){}})();(function(){try{var app=/WaqarApp/.test(navigator.userAgent)||navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;if(!app)return;var d=document.documentElement;d.classList.add('native-app');if(location.pathname==='/'){d.style.visibility='hidden';location.replace('/login');}var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');}catch(e){}})();`,
           }}
         />
       </head>

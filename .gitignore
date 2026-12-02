@@ -46,3 +46,5 @@ public/worker-*.js.map
 android/key.properties
 release/
 android_build.log
+# Local Netlify folder
+.netlify

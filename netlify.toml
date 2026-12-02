@@ -1,0 +1,7 @@
+# Netlify hosting (mirror of the Vercel site, for networks that block vercel.app)
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"

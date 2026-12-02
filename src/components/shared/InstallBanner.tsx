@@ -13,6 +13,8 @@ export function InstallBanner() {
   const [isStandalone, setIsStandalone] = useState(false);
 
   useEffect(() => {
+    // Already inside the Android app
+    if (/WaqarApp/.test(navigator.userAgent)) return;
     // Check if already installed as standalone
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
@@ -76,7 +78,7 @@ export function InstallBanner() {
           exit={{ y: 120, opacity: 0 }}
           transition={{ type: 'spring', damping: 22, stiffness: 200 }}
           className="fixed bottom-0 left-0 right-0 z-[999] p-3 pb-safe"
-          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+          style={{ paddingBottom: 'max(0.75rem, var(--safe-bottom))' }}
         >
           <div
             className="rounded-2xl p-4 flex items-center gap-3 shadow-2xl"

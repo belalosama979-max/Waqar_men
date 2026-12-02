@@ -16,6 +16,12 @@ interface TeacherFormState {
   course: CourseType;
 }
 
+function courseBadge(course?: string) {
+  if (course === 'سورة إبراهيم') return 'bg-amber-500/15 text-amber-300 border-amber-500/25';
+  if (course === 'سورة الفرقان') return 'bg-violet-500/15 text-violet-300 border-violet-500/25';
+  return 'bg-sky-500/15 text-sky-300 border-sky-500/25';
+}
+
 export default function AdminTeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [studentCounts, setStudentCounts] = useState<Record<number, number>>({});
@@ -196,7 +202,7 @@ export default function AdminTeachersPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 pr-13">
-                    <span className={`badge ${(teacher.course === 'الأربعين البخارية' || teacher.course === 'الأربعين النووية') ? 'bg-amber-500/15 text-amber-400 border-amber-500/25' : 'bg-blue-500/15 text-blue-400 border-blue-500/25'}`}>
+                    <span className={`badge ${courseBadge(teacher.course)}`}>
                       {teacher.course || 'المساق الحر'}
                     </span>
                     <span className="badge bg-emerald-500/15 text-emerald-400 border-emerald-500/25">
@@ -241,7 +247,7 @@ export default function AdminTeachersPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`badge ${(teacher.course === 'الأربعين البخارية' || teacher.course === 'الأربعين النووية') ? 'bg-amber-500/15 text-amber-400 border-amber-500/25' : 'bg-blue-500/15 text-blue-400 border-blue-500/25'}`}>
+                        <span className={`badge ${courseBadge(teacher.course)}`}>
                           {teacher.course || 'المساق الحر'}
                         </span>
                       </td>
@@ -335,7 +341,7 @@ export default function AdminTeachersPage() {
                       onChange={(e) => setForm({ ...form, course: e.target.value as CourseType })}
                       className="select-glass w-full"
                     >
-                      {['المساق الحر', 'آلاء الرحمن', 'الأربعين البخارية', 'الأربعين النووية'].map((c) => (
+                      {['المساق الحر', 'سورة إبراهيم', 'سورة الفرقان'].map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </select>

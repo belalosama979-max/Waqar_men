@@ -53,6 +53,14 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
         <meta name="apple-touch-fullscreen" content="yes" />
+        {/* Inside the installed app only (Android app: user agent carries "WaqarApp"; iPhone/Android
+            home-screen web app: display-mode standalone): mark the page,
+            skip the marketing landing page and lock pinch-zoom, before anything paints. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var app=/WaqarApp/.test(navigator.userAgent)||navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;if(!app)return;var d=document.documentElement;d.classList.add('native-app');if(location.pathname==='/'){d.style.visibility='hidden';location.replace('/login');}var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');}catch(e){}})();`,
+          }}
+        />
       </head>
       <body className={`${cairo.variable} font-sans antialiased`}>
         <Providers>{children}</Providers>

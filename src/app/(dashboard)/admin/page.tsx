@@ -61,7 +61,7 @@ export default function AdminDashboardPage() {
     // Build teacher bar chart
     const allTeachers = await teachersRepository.getAll();
     const barData = await Promise.all(
-      allTeachers.map(async (t) => {
+      allTeachers.filter((t) => !t.sectionOwnerId).map(async (t) => {
         const teacherStudents = await studentsRepository.getByTeacherId(t.id!);
         const totalPoints = teacherStudents.reduce((s, st) => s + st.totalPoints, 0);
         return { name: t.name.split(' ')[0], students: teacherStudents.length, points: totalPoints };

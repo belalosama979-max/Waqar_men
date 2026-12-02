@@ -234,7 +234,12 @@ function StudentProfile() {
                       {rec.surahName || (rec.type === 'جزء' ? `الجزء ${rec.part}` : '')}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`badge ${rec.kind === 'review' ? 'bg-amber-500/15 text-amber-300 border-amber-500/25' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'}`}
+                    >
+                      {rec.kind === 'review' ? 'مراجعة' : 'حفظ جديد'}
+                    </span>
                     <span className={`badge ${getEvaluationBadgeColor(rec.evaluation)}`}>
                       {getEvaluationLabel(rec.evaluation)}
                     </span>
@@ -255,13 +260,14 @@ function StudentProfile() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-xs text-emerald-500/50">
-                  <span>{formatArabicDate(rec.date)}</span>
+                  <span>
+                    {formatArabicDate(rec.date)} • {rec.pagesCount} صفحة
+                    {rec.teacherName ? ` • ${rec.teacherName}` : ''}
+                  </span>
                   <span className="text-gold-400 font-semibold">+{rec.totalPoints} نقطة</span>
                 </div>
                 {rec.extraPoints > 0 && (
-                  <p className="text-xs text-emerald-500/40 mt-0.5">
-                    ({rec.evalPoints} تقييم + {rec.extraPoints} إضافية)
-                  </p>
+                  <p className="text-xs text-emerald-500/40 mt-0.5">(منها {rec.extraPoints} نقاط إضافية)</p>
                 )}
               </motion.div>
             ))}

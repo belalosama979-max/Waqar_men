@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Trophy, Medal } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { useSectionId } from '@/lib/useSection';
 import { studentsRepository } from '@/lib/db';
 import { formatShortDate, getRankEmoji } from '@/lib/utils';
 import { TableSkeleton } from '@/components/shared/Skeleton';
@@ -11,17 +12,18 @@ import type { Student } from '@/types';
 
 export default function TeacherLeaderboardPage() {
   const { user } = useAuthStore();
+  const sectionId = useSectionId();
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCourse, setSelectedCourse] = useState<string>('جميع المساقات (مشتركة)');
   const [sortBy, setSortBy] = useState<'points' | 'pages' | 'hadiths'>('points');
 
   const load = useCallback(async (course?: string) => {
-    if (!user) return;
-    const list = await studentsRepository.getLeaderboard(user.id, course);
+    if (!user || !sectionId) return;
+    const list = await studentsRepository.getLeaderboard(sectionId, course);
     setStudents(list);
     setLoading(false);
-  }, [user]);
+  }, [user, sectionId]);
 
   useEffect(() => { load(selectedCourse); }, [load, selectedCourse]);
 

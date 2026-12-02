@@ -8,6 +8,7 @@ function mapTeacher(row: Record<string, unknown>): Teacher {
     username: row.username as string,
     password: row.password as string,
     course: (row.course as any) || 'المساق الحر',
+    sectionOwnerId: (row.section_owner_id as number | null) ?? null,
     createdAt: new Date((row.created_at as string) || Date.now()),
     updatedAt: new Date((row.updated_at as string) || Date.now()),
   };
@@ -67,6 +68,7 @@ export const teachersRepository = {
         username: teacher.username,
         password: teacher.password,
         course: teacher.course || 'المساق الحر',
+        section_owner_id: teacher.sectionOwnerId ?? null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
@@ -84,6 +86,7 @@ export const teachersRepository = {
         ...(changes.username && { username: changes.username }),
         ...(changes.password && { password: changes.password }),
         ...(changes.course && { course: changes.course }),
+        ...(changes.sectionOwnerId !== undefined && { section_owner_id: changes.sectionOwnerId }),
         updated_at: new Date().toISOString(),
       })
       .eq('id', id);
@@ -101,6 +104,12 @@ export const teachersRepository = {
       .delete()
       .eq('id', id);
     if (error) throw new Error(error.message || 'فشل حذف المعلم');
+  },
+
+  /** The section a teacher works in: their own, or the one they co-teach. */
+  async getSectionId(teacherId: number): Promise<number> {
+    const t = await this.getById(teacherId);
+    return t?.sectionOwnerId ?? teacherId;
   },
 
   async count(): Promise<number> {

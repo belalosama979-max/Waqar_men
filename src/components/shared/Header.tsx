@@ -1,7 +1,8 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, LogOut, Settings } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { BrandMark } from './BrandMark';
 import { useLogout } from './useLogout';
@@ -15,6 +16,9 @@ const pageTitles: Record<string, string> = {
   '/teacher': 'لوحة القيادة',
   '/teacher/students': 'طلابي',
   '/teacher/leaderboard': 'لوحة الشرف',
+  '/teacher/meetings': 'الحضور واللقاءات',
+  '/teacher/account': 'حسابي',
+  '/admin/meetings': 'الحضور واللقاءات',
 };
 
 function getPageTitle(pathname: string): string {
@@ -75,6 +79,20 @@ export function Header() {
         {new Date().toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' })}
       </p>
 
+      {/* admin: settings lives here on phones (the bottom bar holds five tabs) */}
+      {user?.role === 'admin' && path !== '/admin/settings' && (
+        <Link
+          href="/admin/settings"
+          className="md:hidden w-10 h-10 rounded-xl flex items-center justify-center text-emerald-300/80 active:scale-95 transition-transform"
+          style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid var(--line-strong)' }}
+          aria-label="الإعدادات"
+        >
+          <Settings className="w-[18px] h-[18px]" />
+        </Link>
+      )}
+
+      {/* teachers sign out from «حسابي» */}
+      {user?.role === 'admin' && (
       <button
         onClick={logout}
         className="md:hidden w-10 h-10 rounded-xl flex items-center justify-center text-red-300/70 active:scale-95 transition-transform"
@@ -83,6 +101,7 @@ export function Header() {
       >
         <LogOut className="w-[18px] h-[18px]" />
       </button>
+      )}
     </header>
   );
 }

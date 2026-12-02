@@ -16,6 +16,8 @@ export interface Teacher {
   username: string;
   password: string;
   course: CourseType;
+  /** Co-teacher: shares (teaches) the students of this teacher's section. */
+  sectionOwnerId?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -55,6 +57,8 @@ export interface Recitation {
   hadithsCount: number;
   hadithsDetails?: string;
   isAdditional: boolean;
+  /** new memorization (5 pts/page) or review (1.5 pts/page) */
+  kind: RecitationKind;
   evaluation: EvaluationKey;
   evalPoints: number;
   extraPoints: number;
@@ -74,6 +78,30 @@ export interface AppSettings {
 // =========================================
 
 export type RecitationType = 'جزء' | 'سورة' | 'حديث';
+
+export type RecitationKind = 'new' | 'review';
+
+export interface AttendanceMark {
+  studentId: number;
+  meeting: 1 | 2;
+  present: boolean;
+}
+
+export interface SessionLog {
+  id?: number;
+  teacherId: number;
+  teacherName?: string;
+  weekStart: string; // YYYY-MM-DD (Sunday)
+  meeting: 1 | 2;
+  surah?: number | null;
+  surahName?: string | null;
+  fromAyah?: number | null;
+  toAyah?: number | null;
+  source?: string | null;
+  usedMethods: boolean;
+  methods?: string | null;
+  updatedAt?: Date;
+}
 
 export type CourseType = 'المساق الحر' | 'سورة إبراهيم' | 'سورة الفرقان';
 

@@ -16,6 +16,13 @@ export const settingsRepository = {
     if (error) throw new Error(error.message || 'فشل حفظ الإعدادات');
   },
 
+  /** Points per page: new memorization and review (admin can change them in Settings). */
+  async getPointRates(): Promise<{ newPage: number; reviewPage: number }> {
+    const [n, r] = await Promise.all([this.get('points_new_page'), this.get('points_review_page')]);
+    const num = (v: string | undefined, d: number) => (v !== undefined && !Number.isNaN(Number(v)) ? Number(v) : d);
+    return { newPage: num(n, 5), reviewPage: num(r, 1.5) };
+  },
+
   async getEvaluationPoints(): Promise<Record<string, number>> {
     try {
       const { data, error } = await supabase.from('settings').select('*').like('key', 'eval_%');

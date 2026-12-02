@@ -11,7 +11,7 @@ import { recitationsRepository, settingsRepository, studentsRepository } from '@
 import { QURAN_SURAHS, QURAN_PARTS, DEFAULT_EVALUATIONS } from '@/lib/constants';
 import { calculatePagesCount } from '@/lib/constants/quran-pages';
 import { useAuthStore } from '@/store/authStore';
-import type { Student, RecitationType, EvaluationKey, EvaluationOption } from '@/types';
+import type { Student, RecitationType, RecitationKind, EvaluationKey, EvaluationOption } from '@/types';
 
 interface RecitationDialogProps {
   student: Student;
@@ -52,6 +52,9 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
   const [fromAyah, setFromAyah] = useState<number | ''>('');
   const [toAyah, setToAyah] = useState<number | ''>('');
   const [isAdditional, setIsAdditional] = useState<boolean>(false);
+  // new memorization or review: decides the points per page
+  const [kind, setKind] = useState<RecitationKind>('new');
+  const [rates, setRates] = useState({ newPage: 5, reviewPage: 1.5 });
 
   // Step 2 — Hadith (redesigned)
   const [hadithMode, setHadithMode] = useState<HadithInputMode>('range');
@@ -117,6 +120,8 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
       // Evaluation reset
       setEvaluation('ممتاز_جداً');
       setExtraPoints(0);
+      setKind('new');
+      settingsRepository.getPointRates().then(setRates).catch(() => {});
 
       settingsRepository.getEvaluationPoints().then((pts) => {
         const updated = DEFAULT_EVALUATIONS.map((ev) => ({
@@ -136,7 +141,23 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
     setCurrentEvalPoints(opt?.defaultPoints ?? 0);
   };
 
-  const totalPoints = currentEvalPoints + (extraPoints || 0);
+  // pages of this recitation, from the juz page range or the surah ayah range
+  const pagesNow = useMemo(() => {
+    if (isHadithCourse) return 0;
+    if (type === 'جزء') {
+      const p1 = Number(fromPage) || 0;
+      const p2 = Number(toPage) || 0;
+      return p1 > 0 && p2 >= p1 ? p2 - p1 + 1 : 0;
+    }
+    const a1 = Number(fromAyah) || 0;
+    const a2 = Number(toAyah) || 0;
+    return a1 > 0 && a2 >= a1 ? calculatePagesCount(surahIndex, a1, surahIndex, a2) : 0;
+  }, [isHadithCourse, type, fromPage, toPage, fromAyah, toAyah, surahIndex]);
+
+  // Points: pages × rate (new memorization 5, review 1.5) + extra points
+  const rate = kind === 'review' ? rates.reviewPage : rates.newPage;
+  const pagePoints = Math.round(pagesNow * rate * 100) / 100;
+  const totalPoints = Math.round((pagePoints + (extraPoints || 0)) * 100) / 100;
 
   // ── Save ───────────────────────────────────────────────────
   const handleSave = async () => {
@@ -157,20 +178,7 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
           ? `الجزء ${part}`
           : selectedSurah?.arabicName || `سورة ${surahIndex}`);
 
-      let calculatedPages = 0;
-      if (!isHadithCourse) {
-        if (type === 'جزء') {
-          const p1 = Number(fromPage) || 0;
-          const p2 = Number(toPage) || 0;
-          calculatedPages = Math.max(0, p2 - p1 + 1);
-        } else {
-          const a1 = Number(fromAyah) || 0;
-          const a2 = Number(toAyah) || 0;
-          if (a1 > 0 && a2 >= a1) {
-            calculatedPages = calculatePagesCount(surahIndex, a1, surahIndex, a2);
-          }
-        }
-      }
+      const calculatedPages = pagesNow;
 
       await recitationsRepository.add({
         studentId: student.id!,
@@ -191,8 +199,9 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
         hadithsCount: isHadithCourse ? hadithCount : 0,
         hadithsDetails: isHadithCourse ? hadithDetailsLabel : undefined,
         isAdditional: !isHadithCourse ? isAdditional : false,
+        kind,
         evaluation,
-        evalPoints: currentEvalPoints,
+        evalPoints: 0, // the evaluation is a label; points come from pages
         extraPoints: extraPoints || 0,
         totalPoints,
         createdAt: new Date(),
@@ -208,7 +217,7 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
       );
 
       toast.success(`تم تسجيل تسميع ${student.name} بنجاح! ✨`, {
-        description: `${recitationLabel} — ${evaluationOptions.find(e => e.key === evaluation)?.label} — ${totalPoints} نقطة`,
+        description: `${recitationLabel} — ${kind === 'review' ? 'مراجعة' : 'حفظ جديد'} — ${totalPoints} نقطة`,
       });
       onSaved();
       onClose();
@@ -508,6 +517,28 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
                       ) : (
                         /* ── QURAN COURSE ─────────────────────── */
                         <>
+                          {/* New memorization or review: decides points per page */}
+                          <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl mb-4" style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid var(--line)' }}>
+                            {([
+                              { k: 'new' as RecitationKind, label: 'حفظ جديد', rate: rates.newPage },
+                              { k: 'review' as RecitationKind, label: 'مراجعة', rate: rates.reviewPage },
+                            ]).map(({ k, label, rate: r }) => (
+                              <button
+                                key={k}
+                                type="button"
+                                onClick={() => setKind(k)}
+                                aria-pressed={kind === k}
+                                className={`py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                                  kind === k ? 'text-white' : 'text-emerald-300/60'
+                                }`}
+                                style={kind === k ? { background: k === 'new' ? 'linear-gradient(160deg,#10a877,#046c4e)' : 'linear-gradient(160deg,#d4a541,#94681f)' } : undefined}
+                              >
+                                {label}
+                                <span className="block text-[11px] font-semibold opacity-80">{r} نقطة / صفحة</span>
+                              </button>
+                            ))}
+                          </div>
+
                           {/* Type Selection */}
                           <div className="flex gap-3">
                             {(['جزء', 'سورة'] as RecitationType[]).map((t) => (
@@ -672,15 +703,7 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
                             }`}
                           >
                             <span className="text-emerald-200">{opt.label}</span>
-                            <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                                evaluation === opt.key
-                                  ? 'bg-emerald-500 text-white'
-                                  : 'bg-emerald-900/50 text-emerald-400/70'
-                              }`}
-                            >
-                              {opt.defaultPoints} نقطة
-                            </span>
+                            {evaluation === opt.key && <Check className="w-4 h-4 text-emerald-300" />}
                           </button>
                         ))}
                       </div>
@@ -710,7 +733,12 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
                           border: '1px solid rgba(16,185,129,0.2)',
                         }}
                       >
-                        <span className="text-sm text-emerald-300/70">المجموع الكلي</span>
+                        <span className="text-sm text-emerald-300/70">
+                          المجموع الكلي
+                          <span className="block text-[11px] text-emerald-400/50">
+                            {pagesNow} صفحة × {rate} ({kind === 'review' ? 'مراجعة' : 'حفظ جديد'}){extraPoints ? ` + ${extraPoints} إضافية` : ''}
+                          </span>
+                        </span>
                         <span className="text-xl font-bold text-gradient-gold">
                           {totalPoints} نقطة
                         </span>
@@ -737,7 +765,7 @@ export function RecitationDialog({ student, open, onClose, onSaved }: Recitation
                   whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.99 }}
                   onClick={step < 3 ? () => setStep((s) => (s + 1) as Step) : handleSave}
-                  disabled={loading || (step === 2 && isHadithCourse && hadithCount === 0)}
+                  disabled={loading || (step === 2 && (isHadithCourse ? hadithCount === 0 : pagesNow === 0))}
                 >
                   {loading ? (
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

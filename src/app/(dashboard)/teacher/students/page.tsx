@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
+import { useSectionId } from '@/lib/useSection';
 import { studentsRepository, teachersRepository } from '@/lib/db';
 import { StudentCard } from '@/components/shared/StudentCard';
 import { StudentCardSkeleton } from '@/components/shared/Skeleton';
@@ -16,6 +17,7 @@ type FormState = { name: string; course: CourseType };
 
 export default function TeacherStudentsPage() {
   const { user } = useAuthStore();
+  const sectionId = useSectionId();
   const router = useRouter();
   const [students, setStudents] = useState<Student[]>([]);
   const [teacher, setTeacher] = useState<Teacher | null>(null);
@@ -32,15 +34,15 @@ export default function TeacherStudentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user || !sectionId) return;
     const [list, teacherData] = await Promise.all([
-      studentsRepository.getByTeacherId(user.id),
-      teachersRepository.getById(user.id),
+      studentsRepository.getByTeacherId(sectionId),
+      teachersRepository.getById(sectionId),
     ]);
     setStudents(list);
     setTeacher(teacherData || null);
     setLoading(false);
-  }, [user]);
+  }, [user, sectionId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -80,8 +82,9 @@ export default function TeacherStudentsPage() {
       } else {
         await studentsRepository.add({
           name: form.name,
-          teacherId: user.id,
-          teacherName: user.name,
+          // new students join the section (shared with a co-teacher)
+          teacherId: sectionId ?? user.id,
+          teacherName: teacher?.name ?? user.name,
           course: form.course,
           totalPoints: 0,
           totalPages: 0,

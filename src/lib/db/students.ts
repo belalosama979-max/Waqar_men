@@ -7,7 +7,7 @@ function mapStudent(row: Record<string, unknown>): Student {
     name: row.name as string,
     teacherId: row.teacher_id as number,
     teacherName: row.teacher_name as string | undefined,
-    totalPoints: (row.total_points as number) ?? 0,
+    totalPoints: Number(row.total_points ?? 0),
     totalPages: (row.total_pages as number) ?? 0,
     totalHadiths: (row.total_hadiths as number) ?? 0,
     course: (row.course as any) || 'المساق الحر',
@@ -171,7 +171,7 @@ export const studentsRepository = {
       .select('total_points, total_pages, total_hadiths')
       .eq('id', studentId)
       .maybeSingle();
-    const newTotalPoints = ((current?.total_points as number) ?? 0) + points;
+    const newTotalPoints = Math.round((Number(current?.total_points ?? 0) + points) * 100) / 100;
     const newTotalPages = ((current?.total_pages as number) ?? 0) + pages;
     const newTotalHadiths = ((current?.total_hadiths as number) ?? 0) + hadiths;
 

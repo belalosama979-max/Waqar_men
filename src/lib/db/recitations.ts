@@ -22,10 +22,11 @@ function mapRecitation(row: Record<string, unknown>): Recitation {
     hadithsCount: (row.hadiths_count as number) ?? 0,
     hadithsDetails: row.hadiths_details as string | undefined,
     isAdditional: (row.is_additional as boolean) ?? false,
+    kind: (row.kind as Recitation['kind']) || 'new',
     evaluation: row.evaluation as Recitation['evaluation'],
-    evalPoints: (row.eval_points as number) ?? 0,
-    extraPoints: (row.extra_points as number) ?? 0,
-    totalPoints: (row.total_points as number) ?? 0,
+    evalPoints: Number(row.eval_points ?? 0),
+    extraPoints: Number(row.extra_points ?? 0),
+    totalPoints: Number(row.total_points ?? 0),
     notes: row.notes as string | undefined,
     createdAt: new Date((row.created_at as string) || Date.now()),
   };
@@ -74,6 +75,7 @@ export const recitationsRepository = {
         hadiths_count: rec.hadithsCount,
         hadiths_details: rec.hadithsDetails,
         is_additional: rec.isAdditional,
+        kind: rec.kind,
         evaluation: rec.evaluation,
         eval_points: rec.evalPoints,
         extra_points: rec.extraPoints,
@@ -121,7 +123,7 @@ export const recitationsRepository = {
       
       let cumulative = 0;
       return data.map(r => {
-        cumulative += (r.total_points as number) ?? 0;
+        cumulative += Number(r.total_points ?? 0);
         return {
           date: new Intl.DateTimeFormat('ar-EG', { month: 'short', day: 'numeric' }).format(new Date(r.date as string)),
           points: cumulative,
@@ -132,12 +134,15 @@ export const recitationsRepository = {
     }
   },
 
-  async getTodayCount(teacherId?: number): Promise<number> {
+  async getTodayCount(teacherId?: number, studentIds?: number[]): Promise<number> {
     try {
+      if (studentIds && studentIds.length === 0) return 0;
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       let query = supabase.from('recitations').select('*', { count: 'exact', head: true }).gte('date', today.toISOString());
-      if (teacherId) query = query.eq('teacher_id', teacherId);
+      // a section's count covers every teacher who recites with its students
+      if (studentIds) query = query.in('student_id', studentIds);
+      else if (teacherId) query = query.eq('teacher_id', teacherId);
       const { count, error } = await query;
       if (error) return 0;
       return count ?? 0;
@@ -146,12 +151,15 @@ export const recitationsRepository = {
     }
   },
 
-  async getWeekCount(teacherId?: number): Promise<number> {
+  async getWeekCount(teacherId?: number, studentIds?: number[]): Promise<number> {
     try {
+      if (studentIds && studentIds.length === 0) return 0;
       const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 7);
       let query = supabase.from('recitations').select('*', { count: 'exact', head: true }).gte('date', weekAgo.toISOString());
-      if (teacherId) query = query.eq('teacher_id', teacherId);
+      // a section's count covers every teacher who recites with its students
+      if (studentIds) query = query.in('student_id', studentIds);
+      else if (teacherId) query = query.eq('teacher_id', teacherId);
       const { count, error } = await query;
       if (error) return 0;
       return count ?? 0;
@@ -160,12 +168,15 @@ export const recitationsRepository = {
     }
   },
 
-  async getMonthCount(teacherId?: number): Promise<number> {
+  async getMonthCount(teacherId?: number, studentIds?: number[]): Promise<number> {
     try {
+      if (studentIds && studentIds.length === 0) return 0;
       const monthAgo = new Date();
       monthAgo.setMonth(monthAgo.getMonth() - 1);
       let query = supabase.from('recitations').select('*', { count: 'exact', head: true }).gte('date', monthAgo.toISOString());
-      if (teacherId) query = query.eq('teacher_id', teacherId);
+      // a section's count covers every teacher who recites with its students
+      if (studentIds) query = query.in('student_id', studentIds);
+      else if (teacherId) query = query.eq('teacher_id', teacherId);
       const { count, error } = await query;
       if (error) return 0;
       return count ?? 0;

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Key, Users, X, Check } from 'lucide-react';
+import { Plus, Pencil, Trash2, Key, Users, X, Check, Eye, EyeOff } from 'lucide-react';
 import { teachersRepository, studentsRepository } from '@/lib/db';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { generateTeacherPassword } from '@/lib/utils';
@@ -14,6 +14,8 @@ interface TeacherFormState {
   name: string;
   username: string;
   course: CourseType;
+  /** '' = own section; otherwise the id of the teacher whose section they share */
+  sectionOwnerId: string;
 }
 
 function courseBadge(course?: string) {
@@ -28,14 +30,16 @@ export default function AdminTeachersPage() {
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
-  const [form, setForm] = useState<TeacherFormState>({ name: '', username: '', course: 'المساق الحر' });
+  const [form, setForm] = useState<TeacherFormState>({ name: '', username: '', course: 'المساق الحر', sectionOwnerId: '' });
   const [deleteTarget, setDeleteTarget] = useState<Teacher | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+  const partnerOf = (t: Teacher) => teachers.find((x) => x.id === t.sectionOwnerId)?.name;
 
   const load = useCallback(async () => {
     const list = await teachersRepository.getAll();
     // all counts in parallel (was one request after another)
-    const countList = await Promise.all(list.map((t) => studentsRepository.count(t.id!)));
+    const countList = await Promise.all(list.map((t) => studentsRepository.count(t.sectionOwnerId ?? t.id!)));
     const counts: Record<number, number> = {};
     list.forEach((t, i) => { counts[t.id!] = countList[i]; });
     setTeachers(list);
@@ -47,13 +51,13 @@ export default function AdminTeachersPage() {
 
   const openAdd = () => {
     setEditingTeacher(null);
-    setForm({ name: '', username: '', course: 'المساق الحر' });
+    setForm({ name: '', username: '', course: 'المساق الحر', sectionOwnerId: '' });
     setFormOpen(true);
   };
 
   const openEdit = (teacher: Teacher) => {
     setEditingTeacher(teacher);
-    setForm({ name: teacher.name, username: teacher.username, course: teacher.course || 'المساق الحر' });
+    setForm({ name: teacher.name, username: teacher.username, course: teacher.course || 'المساق الحر', sectionOwnerId: teacher.sectionOwnerId ? String(teacher.sectionOwnerId) : '' });
     setFormOpen(true);
   };
 
@@ -70,6 +74,7 @@ export default function AdminTeachersPage() {
           name: form.name,
           username: form.username || form.name.split(' ')[0],
           course: form.course,
+          sectionOwnerId: form.sectionOwnerId ? Number(form.sectionOwnerId) : null,
         });
         toast.success('تم تعديل المعلم بنجاح');
       } else {
@@ -80,6 +85,7 @@ export default function AdminTeachersPage() {
           username,
           password,
           course: form.course,
+          sectionOwnerId: form.sectionOwnerId ? Number(form.sectionOwnerId) : null,
           createdAt: new Date(),
           updatedAt: new Date(),
         });
@@ -133,15 +139,21 @@ export default function AdminTeachersPage() {
             <p className="text-xs text-emerald-500/50">{teachers.length} معلم</p>
           </div>
         </div>
-        <motion.button
-          className="btn-emerald"
-          onClick={openAdd}
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
-        >
-          <Plus className="w-4 h-4" />
-          إضافة معلم
-        </motion.button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowPw(!showPw)}
+            className="h-11 px-3 rounded-xl flex items-center gap-1.5 text-sm font-semibold text-emerald-200"
+            style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid var(--line-strong)' }}
+            aria-pressed={showPw}
+          >
+            {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            <span className="hidden sm:inline">{showPw ? 'إخفاء' : 'كلمات المرور'}</span>
+          </button>
+          <button className="btn-emerald" onClick={openAdd}>
+            <Plus className="w-4 h-4" />
+            إضافة معلم
+          </button>
+        </div>
       </div>
 
       {/* Teacher Table */}
@@ -208,7 +220,13 @@ export default function AdminTeachersPage() {
                     <span className="badge bg-emerald-500/15 text-emerald-400 border-emerald-500/25">
                       {studentCounts[teacher.id!] || 0} طالب
                     </span>
+                    {partnerOf(teacher) && (
+                      <span className="badge bg-violet-500/15 text-violet-300 border-violet-500/25">مشارك مع {partnerOf(teacher)}</span>
+                    )}
                   </div>
+                  <p className="text-xs text-emerald-300/60 mt-2 pr-13">
+                    كلمة المرور: <span className="font-mono text-emerald-100" dir="ltr">{showPw ? teacher.password : '••••••'}</span>
+                  </p>
                 </motion.div>
               ))}
             </div>
@@ -222,6 +240,7 @@ export default function AdminTeachersPage() {
                     <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400/60">الاسم</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400/60">المساق</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400/60">اسم المستخدم</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400/60">كلمة المرور</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400/60">الطلاب</th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400/60">الإجراءات</th>
                   </tr>
@@ -251,7 +270,11 @@ export default function AdminTeachersPage() {
                           {teacher.course || 'المساق الحر'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-emerald-300/60">{teacher.username}</td>
+                      <td className="px-4 py-3 text-sm text-emerald-300/60">
+                        {teacher.username}
+                        {partnerOf(teacher) && <span className="block text-[11px] text-violet-300/80">مشارك مع {partnerOf(teacher)}</span>}
+                      </td>
+                      <td className="px-4 py-3 text-sm font-mono text-emerald-100" dir="ltr">{showPw ? teacher.password : '••••••'}</td>
                       <td className="px-4 py-3">
                         <span className="badge bg-emerald-500/15 text-emerald-400 border-emerald-500/25">
                           {studentCounts[teacher.id!] || 0} طالب
@@ -345,6 +368,20 @@ export default function AdminTeachersPage() {
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </select>
+                  </div>
+                  <div>
+                    <label className="text-sm text-emerald-300/70 mb-1.5 block">مشارك في شعبة معلم آخر؟</label>
+                    <select
+                      value={form.sectionOwnerId}
+                      onChange={(e) => setForm({ ...form, sectionOwnerId: e.target.value })}
+                      className="select-glass w-full"
+                    >
+                      <option value="">لا، له شعبته الخاصة</option>
+                      {teachers
+                        .filter((t) => !t.sectionOwnerId && t.id !== editingTeacher?.id)
+                        .map((t) => <option key={t.id} value={String(t.id)}>نعم، مع {t.name}</option>)}
+                    </select>
+                    <p className="text-[11px] text-emerald-400/45 mt-1">المعلمان المشاركان يريان نفس الطلاب وتسميعاتهم وحضورهم.</p>
                   </div>
                   {!editingTeacher && (
                     <div className="p-3 rounded-xl" style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.15)' }}>

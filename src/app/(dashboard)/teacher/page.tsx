@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Search, GraduationCap, Users, CalendarDays, Trophy } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { useSectionId } from '@/lib/useSection';
 import { studentsRepository, recitationsRepository } from '@/lib/db';
 import { StudentCard } from '@/components/shared/StudentCard';
 import { StatCard } from '@/components/shared/StatCard';
@@ -12,19 +13,22 @@ import type { Student } from '@/types';
 
 export default function TeacherDashboardPage() {
   const { user } = useAuthStore();
+  const sectionId = useSectionId();
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [stats, setStats] = useState({ today: 0, week: 0, total: 0 });
 
   const loadData = useCallback(async () => {
-    if (!user) return;
+    if (!user || !sectionId) return;
     setLoading(true);
     try {
-      const [allStudents, todayCount, weekCount] = await Promise.all([
-        studentsRepository.getByTeacherId(user.id),
-        recitationsRepository.getTodayCount(user.id),
-        recitationsRepository.getWeekCount(user.id),
+      // the whole section: shared with a co-teacher when there is one
+      const allStudents = await studentsRepository.getByTeacherId(sectionId);
+      const ids = allStudents.map((s) => s.id!);
+      const [todayCount, weekCount] = await Promise.all([
+        recitationsRepository.getTodayCount(undefined, ids),
+        recitationsRepository.getWeekCount(undefined, ids),
       ]);
       const totalPts = allStudents.reduce((s, st) => s + st.totalPoints, 0);
       setStudents(allStudents);
@@ -32,7 +36,7 @@ export default function TeacherDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, sectionId]);
 
   useEffect(() => {
     loadData();

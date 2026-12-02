@@ -36,6 +36,11 @@ export default function AdminStudentsPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  // students belong to a section owner; a co-teacher sees them through the shared section
+  const owners = teachers.filter((t) => !t.sectionOwnerId);
+  const ownerLabel = (t: Teacher) =>
+    [t.name, ...teachers.filter((x) => x.sectionOwnerId === t.id).map((x) => x.name)].join(' و');
+
   const filtered = students.filter((s) => {
     const matchesSearch = !search || s.name.toLowerCase().includes(search.toLowerCase());
     const matchesTeacher = !filterTeacher || String(s.teacherId) === filterTeacher;
@@ -44,7 +49,7 @@ export default function AdminStudentsPage() {
 
   const openAdd = () => {
     setEditingStudent(null);
-    setForm({ name: '', teacherId: teachers[0] ? String(teachers[0].id) : '', course: 'المساق الحر' });
+    setForm({ name: '', teacherId: owners[0] ? String(owners[0].id) : '', course: 'المساق الحر' });
     setFormOpen(true);
   };
 
@@ -148,7 +153,7 @@ export default function AdminStudentsPage() {
         </div>
         <select value={filterTeacher} onChange={(e) => setFilterTeacher(e.target.value)} className="select-glass sm:w-48">
           <option value="">جميع المعلمين</option>
-          {teachers.map((t) => (
+          {owners.map((t) => (
             <option key={t.id} value={String(t.id)}>{t.name}</option>
           ))}
         </select>
@@ -281,7 +286,7 @@ export default function AdminStudentsPage() {
                     <label className="text-sm text-emerald-300/70 mb-1.5 block">المعلم</label>
                     <select value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })} className="select-glass">
                       <option value="">— اختر المعلم —</option>
-                      {teachers.map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
+                      {owners.map((t) => <option key={t.id} value={String(t.id)}>{ownerLabel(t)}</option>)}
                     </select>
                   </div>
                   <div>
@@ -321,7 +326,7 @@ export default function AdminStudentsPage() {
                 <p className="text-sm text-emerald-300/60 mb-4">نقل الطالب <span className="font-bold text-emerald-200">{transferStudent.name}</span> إلى معلم آخر</p>
                 <select value={newTeacherId} onChange={(e) => setNewTeacherId(e.target.value)} className="select-glass mb-4">
                   <option value="">— اختر المعلم الجديد —</option>
-                  {teachers.filter((t) => t.id !== transferStudent.teacherId).map((t) => (
+                  {owners.filter((t) => t.id !== transferStudent.teacherId).map((t) => (
                     <option key={t.id} value={String(t.id)}>{t.name}</option>
                   ))}
                 </select>

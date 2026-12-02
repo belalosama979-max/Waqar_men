@@ -12,6 +12,8 @@ import {
   Settings,
   LogOut,
   ChevronLeft,
+  CalendarCheck,
+  UserRound,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
@@ -23,20 +25,25 @@ interface NavItem {
   label: string;
   short: string;
   Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  desktopOnly?: boolean;
 }
 
 const adminNavItems: NavItem[] = [
   { href: '/admin', label: 'لوحة القيادة', short: 'الرئيسية', Icon: LayoutDashboard },
   { href: '/admin/teachers', label: 'إدارة المعلمين', short: 'المعلمون', Icon: Users },
   { href: '/admin/students', label: 'إدارة الطلاب', short: 'الطلاب', Icon: GraduationCap },
+  { href: '/admin/meetings', label: 'الحضور واللقاءات', short: 'اللقاءات', Icon: CalendarCheck },
   { href: '/admin/leaderboard', label: 'لوحة الشرف', short: 'الشرف', Icon: Trophy },
-  { href: '/admin/settings', label: 'الإعدادات', short: 'الإعدادات', Icon: Settings },
+  // phones reach settings from the header (the bottom bar holds five tabs)
+  { href: '/admin/settings', label: 'الإعدادات', short: 'الإعدادات', Icon: Settings, desktopOnly: true },
 ];
 
 const teacherNavItems: NavItem[] = [
   { href: '/teacher', label: 'لوحة القيادة', short: 'الرئيسية', Icon: LayoutDashboard },
   { href: '/teacher/students', label: 'طلابي', short: 'طلابي', Icon: GraduationCap },
+  { href: '/teacher/meetings', label: 'الحضور واللقاءات', short: 'اللقاءات', Icon: CalendarCheck },
   { href: '/teacher/leaderboard', label: 'لوحة الشرف', short: 'الشرف', Icon: Trophy },
+  { href: '/teacher/account', label: 'حسابي', short: 'حسابي', Icon: UserRound },
 ];
 
 function useNavItems() {
@@ -126,7 +133,7 @@ export function BottomTabs() {
   return (
     <nav className="tabbar md:hidden fixed bottom-0 inset-x-0 z-40" aria-label="التنقل الرئيسي">
       <div className="flex items-stretch justify-around px-2" style={{ height: 'var(--nav-h)' }}>
-        {navItems.map(({ href, short, Icon }) => {
+        {navItems.filter((i) => !i.desktopOnly).map(({ href, short, Icon }) => {
           const active = isActive(pathname, href, navItems);
           return (
             <Link

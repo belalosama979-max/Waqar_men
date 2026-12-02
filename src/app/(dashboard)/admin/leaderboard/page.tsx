@@ -101,7 +101,7 @@ export default function AdminLeaderboardPage() {
         {tab === 'byTeacher' && (
           <select value={selectedTeacher} onChange={(e) => setSelectedTeacher(e.target.value)} className="select-glass flex-1">
             <option value="">جميع المعلمين</option>
-            {teachers.map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
+            {teachers.filter((t) => !t.sectionOwnerId).map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
           </select>
         )}
       </div>

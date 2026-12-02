@@ -145,6 +145,7 @@ export default function AdminTeachersPage() {
             className="h-11 px-3 rounded-xl flex items-center gap-1.5 text-sm font-semibold text-emerald-200"
             style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid var(--line-strong)' }}
             aria-pressed={showPw}
+            aria-label={showPw ? 'إخفاء كلمات المرور' : 'إظهار كلمات المرور'}
           >
             {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             <span className="hidden sm:inline">{showPw ? 'إخفاء' : 'كلمات المرور'}</span>

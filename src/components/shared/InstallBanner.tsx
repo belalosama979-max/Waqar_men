@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X, Smartphone } from 'lucide-react';
 
 export function InstallBanner() {
+  const pathname = usePathname();
+  const inApp = /^\/(admin|teacher)/.test(pathname) && typeof window !== 'undefined' && window.innerWidth < 768;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showBanner, setShowBanner] = useState(false);
@@ -77,8 +80,12 @@ export function InstallBanner() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 120, opacity: 0 }}
           transition={{ type: 'spring', damping: 22, stiffness: 200 }}
-          className="fixed bottom-0 left-0 right-0 z-[999] p-3 pb-safe"
-          style={{ paddingBottom: 'max(0.75rem, var(--safe-bottom))' }}
+          className="fixed left-0 right-0 z-[999] p-3"
+          style={{
+            // sit above the phone bottom bar on app pages; at the screen edge elsewhere
+            bottom: inApp ? 'calc(var(--nav-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))' : 0,
+            paddingBottom: inApp ? '0.75rem' : 'max(0.75rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
+          }}
         >
           <div
             className="rounded-2xl p-4 flex items-center gap-3 shadow-2xl"
